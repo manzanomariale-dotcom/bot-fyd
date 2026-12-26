@@ -32,13 +32,15 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 # ==========================================
 # CONFIGURACIÓN DE CREDENCIALES Y ENLACES (FyD)
 # ==========================================
-TOKEN = '7691909067:AAG4EdkF0-_lpefI9ewFpo6AMhqawBZztAM'
+TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 CANAL = '@agenciafyd'
 ENLACE_CANAL = 'https://t.me/+x4A5d5Jpu44yNzc5'
 
 # ID de Administrador o restricciones opcionales para comandos
 ADMIN_IDS = []
 
+if not TOKEN:
+    raise RuntimeError("Configura TELEGRAM_BOT_TOKEN como variable de entorno antes de iniciar el bot.")
 bot = telebot.TeleBot(TOKEN)
 
 URL_LOTERIA = 'https://lotery.winbigvzla.com/resultados'
@@ -270,6 +272,7 @@ def home():
         "<b>Enlaces de prueba rápida (Test):</b><br>"
         "👉 <a href='/test/madrugada'>Probar Saludo de Madrugada</a><br>"
         "👉 <a href='/test/piramide'>Probar Pirámide Numérica (Imagen)</a><br>"
+        "👉 <a href='/test/jaulas'>Probar Jaulas del Día (Imagen)</a><br>"
         "👉 <a href='/test/regalos'>Probar Regalos del Día</a><br>"
         "👉 <a href='/test/saludo'>Probar Saludo Matutino</a><br>"
         "👉 <a href='/test/estudio_manana'>Probar Análisis de las 8 AM</a><br>"
@@ -292,6 +295,11 @@ def test_madrugada():
 def test_piramide():
     enviar_piramide_diaria()
     return "Prueba de Pirámide Numérica en Imagen ejecutada."
+
+@app.route('/test/jaulas')
+def test_jaulas():
+    enviar_jaulas_diarias()
+    return "Prueba de Jaulas del Día ejecutada."
 
 @app.route('/test/regalos')
 def test_regalos():
@@ -568,14 +576,14 @@ def generar_imagen_piramide():
     d2 = f"{unique_candidates[3]}-{unique_candidates[4]}-{unique_candidates[5]}"
 
     img_width, img_height = 1000, 1120
-    image = Image.new("RGB", (img_width, img_height), color=(30, 10, 10))
+    image = Image.new("RGB", (img_width, img_height), color=(5, 14, 18))
     draw = ImageDraw.Draw(image)
 
-    color_dorado = (212, 175, 55)
-    color_dorado_claro = (243, 229, 149)
-    color_morado = (148, 0, 211)
-    color_blanco = (255, 255, 255)
-    color_panel = (20, 20, 20)
+    color_dorado = (142, 166, 177)       # plata
+    color_dorado_claro = (224, 232, 236) # plata clara
+    color_morado = (39, 101, 114)        # azul petróleo
+    color_blanco = (248, 250, 252)
+    color_panel = (8, 25, 31)
 
     try:
         font_title = ImageFont.truetype("DejaVuSans-Bold.ttf", 40)
@@ -589,14 +597,14 @@ def generar_imagen_piramide():
         font_data = ImageFont.load_default()
 
     draw.text((img_width // 2, 45), "AGENCIA F&D", fill=color_dorado, anchor="mm", font=font_title)
-    draw.text((img_width // 2, 90), "Trabajamos para tí", fill=color_blanco, anchor="mm", font=font_sub)
-    draw.text((img_width // 2, 145), "PIRÁMIDE DEL DÍA", fill=color_morado, anchor="mm", font=font_title)
+    draw.text((img_width // 2, 90), "SEGURIDAD Y CONFIANZA", fill=color_blanco, anchor="mm", font=font_sub)
+    draw.text((img_width // 2, 145), "PIRÁMIDE DEL DÍA", fill=color_dorado_claro, anchor="mm", font=font_title)
 
     draw.rectangle([img_width // 2 - 180, 185, img_width // 2 + 180, 240], fill=color_panel, outline=color_dorado, width=2)
-    draw.text((img_width // 2, 212), f"📅  {fecha_str}", fill=color_dorado_claro, anchor="mm", font=font_data)
+    draw.text((img_width // 2, 212), f"FECHA: {fecha_str}", fill=color_dorado_claro, anchor="mm", font=font_data)
 
     panel_bottom = 740
-    draw.rectangle([40, 290, 280, panel_bottom], fill=color_panel, outline=color_morado, width=2)
+    draw.rectangle([40, 290, 280, panel_bottom], fill=color_panel, outline=color_dorado, width=2)
     draw.text((160, 315), "★ DATOS ★", fill=color_dorado, anchor="mm", font=font_data)
     draw.text((160, 355), "NÚMEROS USADOS", fill=color_blanco, anchor="mm", font=font_sub)
     draw.text((160, 390), f"{len(set([d for f in filas for d in f])) * 4}", fill=color_dorado_claro, anchor="mm", font=font_data)
@@ -609,7 +617,7 @@ def generar_imagen_piramide():
     draw.text((160, 695), "NÚMERO FRECUENTE", fill=color_blanco, anchor="mm", font=font_sub)
     draw.text((160, 730), f"{digitos[0]} (7 VECES)", fill=color_dorado_claro, anchor="mm", font=font_data)
 
-    draw.rectangle([720, 290, 960, panel_bottom], fill=color_panel, outline=color_morado, width=2)
+    draw.rectangle([720, 290, 960, panel_bottom], fill=color_panel, outline=color_dorado, width=2)
     draw.text((840, 315), "★ SUMA ★", fill=color_dorado, anchor="mm", font=font_data)
     draw.text((840, 350), "POR FILA", fill=color_dorado, anchor="mm", font=font_data)
     
@@ -637,9 +645,9 @@ def generar_imagen_piramide():
 
     box_top = 760
     draw.rectangle([150, box_top, img_width - 150, box_top + 150], fill=color_panel, outline=color_dorado, width=2)
-    draw.text((img_width // 2, box_top + 28), "🔥 DATOS CLAVES PARA HOY:", fill=color_dorado, anchor="mm", font=font_sub)
-    draw.text((img_width // 2, box_top + 75), f"📌 {d1}", fill=color_blanco, anchor="mm", font=font_data)
-    draw.text((img_width // 2, box_top + 115), f"📌 {d2}", fill=color_blanco, anchor="mm", font=font_data)
+    draw.text((img_width // 2, box_top + 28), "DATOS CLAVES PARA HOY:", fill=color_dorado, anchor="mm", font=font_sub)
+    draw.text((img_width // 2, box_top + 75), f"{d1}", fill=color_blanco, anchor="mm", font=font_data)
+    draw.text((img_width // 2, box_top + 115), f"{d2}", fill=color_blanco, anchor="mm", font=font_data)
 
     footer_y = 955
     draw.text((img_width // 2, footer_y), "WHATSAPP: 04249611372", fill=color_dorado_claro, anchor="mm", font=font_sub)
@@ -663,6 +671,100 @@ def enviar_piramide_diaria():
         requests.post(url, data=data, files=files, timeout=15)
     except Exception as e:
         print(f"Error generando/enviando imagen pirámide: {e}")
+
+
+# ==========================================
+# JAULAS PÚBLICAS - IMAGEN AUTOMÁTICA PARA TELEGRAM
+# Configurar FYD_LOTERIAS_JAULAS con nombres separados por coma.
+# ==========================================
+URL_JAULAS = "https://lotery.winbigvzla.com/jaulas-publicas"
+LOTERIAS_JAULAS = [x.strip() for x in os.environ.get(
+    "FYD_LOTERIAS_JAULAS",
+    "LOTTO ACTIVO,GRANJITA,SELVA PLUS,LOTTO REAL,GUACHARO,LOTTO CHAIMA,MONJE MILLONARIO"
+).split(",") if x.strip()]
+
+def normalizar_jaulas_bot(valor):
+    import unicodedata
+    valor = unicodedata.normalize("NFD", str(valor or ""))
+    valor = "".join(c for c in valor if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^A-Z0-9]+", " ", valor.upper()).strip()
+
+def obtener_jaulas_publicas_bot():
+    respuesta = requests.get(URL_JAULAS, headers={"User-Agent": "Mozilla/5.0 AGENCIA-FYD"}, timeout=20)
+    respuesta.raise_for_status()
+    soup = BeautifulSoup(respuesta.text, "html.parser")
+    texto = normalizar_jaulas_bot(soup.get_text(" ", strip=True))
+    ubicaciones = []
+    for nombre in LOTERIAS_JAULAS:
+        pos = texto.find(normalizar_jaulas_bot(nombre))
+        if pos >= 0:
+            ubicaciones.append((nombre, pos))
+    ubicaciones.sort(key=lambda x: x[1])
+    patron = re.compile(r"(?<!\d)(00|0|[1-9]|[12]\d|3[0-6])\s+([A-Z ]{2,30}?)\s+(\d+)\s+DIAS?\b")
+    bloques = []
+    for i, (nombre, inicio) in enumerate(ubicaciones):
+        fin = ubicaciones[i+1][1] if i+1 < len(ubicaciones) else len(texto)
+        items = [{"numero": m.group(1), "animal": m.group(2).strip(), "dias": int(m.group(3))}
+                 for m in patron.finditer(texto[inicio:fin])]
+        if items:
+            bloques.append({"loteria": nombre, "items": items})
+    if not bloques:
+        raise ValueError("No se reconocieron jaulas en la fuente pública.")
+    return bloques
+
+def generar_imagen_jaulas():
+    bloques = obtener_jaulas_publicas_bot()
+    ancho, margen, columnas = 1080, 48, 4
+    tarjeta_w = (ancho - margen*2 - 18*(columnas-1)) // columnas
+    filas = sum((len(x["items"])+columnas-1)//columnas for x in bloques)
+    alto = 260 + len(bloques)*66 + filas*160 + 100
+    imagen = Image.new("RGB", (ancho, alto), (5, 14, 18))
+    d = ImageDraw.Draw(imagen)
+    try:
+        titulo = ImageFont.truetype("DejaVuSans-Bold.ttf", 48)
+        subtitulo = ImageFont.truetype("DejaVuSans.ttf", 24)
+        lote_font = ImageFont.truetype("DejaVuSans-Bold.ttf", 27)
+        num_font = ImageFont.truetype("DejaVuSans-Bold.ttf", 42)
+        animal_font = ImageFont.truetype("DejaVuSans-Bold.ttf", 19)
+        dias_font = ImageFont.truetype("DejaVuSans-Bold.ttf", 18)
+    except Exception:
+        titulo = subtitulo = lote_font = num_font = animal_font = dias_font = ImageFont.load_default()
+    plata, plata_clara, petroleo, panel = (205,216,222), (242,246,248), (22,68,79), (8,28,34)
+    d.rounded_rectangle((22,22,ancho-22,alto-22),radius=28,outline=plata,width=3,fill=(5,14,18))
+    d.text((ancho//2,78),"AGENCIA F&D",fill=plata,anchor="mm",font=titulo)
+    d.text((ancho//2,128),"JAULAS PÚBLICAS",fill=plata_clara,anchor="mm",font=titulo)
+    d.text((ancho//2,174),datetime.now().strftime("%d/%m/%Y · %I:%M %p"),fill=plata,anchor="mm",font=subtitulo)
+    y=220
+    for bloque in bloques:
+        d.rounded_rectangle((margen,y,ancho-margen,y+48),radius=12,fill=petroleo,outline=plata,width=2)
+        d.text((ancho//2,y+24),bloque["loteria"].upper(),fill=plata_clara,anchor="mm",font=lote_font)
+        y+=62
+        items=sorted(bloque["items"],key=lambda x:x["dias"],reverse=True)
+        for idx,item in enumerate(items):
+            col=idx%columnas
+            y_item=y+(idx//columnas)*160
+            x=margen+col*(tarjeta_w+18)
+            d.rounded_rectangle((x,y_item,x+tarjeta_w,y_item+148),radius=16,fill=panel,outline=plata,width=2)
+            d.text((x+tarjeta_w//2,y_item+38),item["numero"],fill=plata_clara,anchor="mm",font=num_font)
+            d.text((x+tarjeta_w//2,y_item+78),item["animal"][:18],fill=plata,anchor="mm",font=animal_font)
+            d.rounded_rectangle((x+12,y_item+100,x+tarjeta_w-12,y_item+136),radius=10,fill=petroleo)
+            d.text((x+tarjeta_w//2,y_item+118),f'{item["dias"]} {"DÍA" if item["dias"]==1 else "DÍAS"} SIN SALIR',fill=plata_clara,anchor="mm",font=dias_font)
+        y += ((len(items)+columnas-1)//columnas)*160
+    d.text((ancho//2,alto-58),"WHATSAPP: 04249611372  ·  AGENCIA F&D",fill=plata,anchor="mm",font=subtitulo)
+    bio=BytesIO(); bio.name="jaulas_agencia_fyd.png"; imagen.save(bio,"PNG"); bio.seek(0)
+    return bio
+
+def enviar_jaulas_diarias():
+    try:
+        foto=generar_imagen_jaulas()
+        respuesta=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendPhoto",
+            data={"chat_id":CANAL,"caption":"🐾 *JAULAS DEL DÍA · AGENCIA F&D*\n\nInformación pública de referencia.\n📲 04249611372","parse_mode":"Markdown"},
+            files={"photo":foto},timeout=30)
+        respuesta.raise_for_status()
+        print("Jaulas del día publicadas en Telegram.")
+    except Exception as e:
+        print(f"Error publicando jaulas: {e}")
+
 
 def enviar_regalos_diarios():
     dt_pub = datetime.now()
@@ -1278,6 +1380,7 @@ def cmd_resumen(message):
 
 def loop_bot():
     schedule.every().day.at("06:31").do(enviar_piramide_diaria)
+    schedule.every().day.at("06:32").do(enviar_jaulas_diarias)
     schedule.every().day.at("06:45").do(enviar_regalos_diarios)
     schedule.every().day.at("07:00").do(enviar_saludo_matutino)
      
